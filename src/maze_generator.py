@@ -26,19 +26,22 @@ class MazeGenerator:
                 perfect: bool = True,
                 height: int = 7, width: int = 9,
                 seed: str | None = None,
-                start: tuple[int, int]| None = None,
+                start: tuple[int, int] | None = None,
                 end: tuple[int, int] | None = None
             ) -> None:
         self.maze = Maze(height, width, start, end)
         self.perfect = perfect
         self.seed = seed or str(random.randint(1000000000, 9999999999))
         self.rng = random.Random(self.seed)
-#DEX
+
+    def get_maze(self) -> "Maze":
+        return (self.maze)
+
     def _in_bounds(self, row: int, col: int) -> bool:
         """Return True if a cell is inside the maze."""
         return (
-            0 <= row < self.maze.get_height()
-            and 0 <= col < self.maze.get_width()
+            0 <= row < self.maze.get_height() and
+            0 <= col < self.maze.get_width()
         )
 
     def _neighbour(
@@ -62,10 +65,9 @@ class MazeGenerator:
         stack: list[tuple[int, int]] | None = None
     ) -> None:
         """Render one generation frame to the terminal."""
-        frame = self.maze.render_maze(stack or [], R, G, B)
+        self.maze.render_maze()
 
         os.system("cls" if os.name == "nt" else "clear")
-        print(frame)
 
         if delay > 0:
             time.sleep(delay)
@@ -97,7 +99,7 @@ class MazeGenerator:
         stack: list[tuple[int, int]] = [(start["Y"], start["X"])]
 
         # Cells belonging to the 42 pattern are never visited by DFS.
-        visited: set[tuple[int, int]] = set(self.maze.get_42())
+        visited: set[tuple[int, int]] = self.maze.get_42()
         visited.add((start["Y"], start["X"]))
 
         while stack:
@@ -127,8 +129,11 @@ class MazeGenerator:
         The maze generator assumes all playable cells form one connected
         component, so connected_components is one.
         """
+        grid_42 = self.maze.get_42()
+        if (grid_42 is None):
+            grid_42 = set()
         playable_vertices = (
-            self.maze.get_height() * self.maze.get_width() - len(self.maze.get_42())
+            self.maze.get_height() * self.maze.get_width() - len(grid_42)
         )
 
         open_walls = sum(

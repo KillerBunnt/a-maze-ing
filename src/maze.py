@@ -1,9 +1,12 @@
+from __future__ import annotations
+
+
 class Maze:
 
     def __init__(
                 self,
                 height: int = 7, width: int = 9,
-                start: tuple[int, int]| None = None,
+                start: tuple[int, int] | None = None,
                 end: tuple[int, int] | None = None) -> None:
 
         """Initialize an empty maze grid with all walls closed.
@@ -30,15 +33,15 @@ class Maze:
         ]
         self._maze[self._start["Y"]][self._start["X"]].set_start()
         self._maze[self._end["Y"]][self._end["X"]].set_end()
-        self._42 = None
+        self._42 = set()
         if self._height >= 7 and self._width >= 9:
             (r, c) = (self._height//2, self._width//2)
-            self._42 = [(r - 2, c - 3), (r - 1, c - 3), (r, c - 3), (r, c - 2),
+            self._42 = {(r - 2, c - 3), (r - 1, c - 3), (r, c - 3), (r, c - 2),
                         (r, c - 1), (r + 1, c - 1), (r + 2, c - 1),
                         (r - 2, c + 1), (r - 2, c + 2), (r - 2, c + 3),
                         (r - 1, c + 3), (r, c + 3), (r, c + 2), (r, c + 1),
                         (r + 1, c + 1), (r + 2, c + 1), (r + 2, c + 2),
-                        (r + 2, c + 3)]
+                        (r + 2, c + 3)}
             for coords in self._42:
                 self._maze[coords[0]][coords[1]].lock()
 
@@ -48,7 +51,19 @@ class Maze:
     def get_cell(self, row: int, col: int) -> "Maze.Cell":
         return (self._maze[row][col])
 
-    def get_neighboor_cell(self, row: int, col: int, direction: str) -> "Maze.Cell" | None:
+    def get_cell_neighbours(self,
+                            row: int, col: int
+                            ) -> dict[str, "Maze.Cell"]:
+        ret: dict[str, "Maze.Cell"] = {}
+        for x in "NSEW":
+            cell = self.get_neighbour_cell(row, col, x)
+            if (cell is not None):
+                ret.update({x: cell})
+        return (ret)
+
+    def get_neighbour_cell(
+                        self, row: int,
+                        col: int, direction: str) -> "Maze.Cell" | None:
         if (direction == "N"):
             if (row - 1 < 0):
                 return (None)
@@ -69,6 +84,7 @@ class Maze:
                 return (None)
             else:
                 return (self.get_cell(row, col - 1))
+        return (None)
 
     def get_start(self) -> dict[str, int]:
         return (self._start)
@@ -76,7 +92,7 @@ class Maze:
     def get_end(self) -> dict[str, int]:
         return (self._end)
 
-    def get_42(self) -> tuple[int, int]:
+    def get_42(self) -> set[tuple[int, int]]:
         return (self._42)
 
     def get_width(self) -> int:
@@ -156,8 +172,8 @@ class Maze:
             Integer where each bit represents a closed wall
             (N=1, E=2, S=4, W=8), following the direction bit mapping.
         """
-        cell = self._maze[row][col].get_walls()
-        return (cell["N"] * 1) | (cell["E"] * 2) | (cell["S"] * 4) | (cell["W"] * 8)
+        c = self._maze[row][col].get_walls()
+        return (c["N"] * 1) | (c["E"] * 2) | (c["S"] * 4) | (c["W"] * 8)
 
     def maze_to_hex(self) -> str:
         """Encode the entire maze as a hexadecimal grid string.
@@ -180,7 +196,7 @@ class Maze:
             )
         )
 
-    def render_maze(self) -> str:
+    def render_maze(self) -> None:
         line = ""
         for cell in self._maze[0]:
             line += "+"
@@ -190,7 +206,7 @@ class Maze:
                 line += "   "
         line += "+"
         print(line)
-        
+
         for row in self._maze:
             mid = ""
             end = ""
@@ -208,9 +224,10 @@ class Maze:
                     mid += "L "
                 elif (cell.get_path() == -1):
                     mid += "P "
+                # elif (cell.get_path() > 0):
+                #     mid += f"{cell.get_path()} "
                 else:
                     mid += "  "
-
 
                 if (cell.get_south()):
                     end += "+---"
@@ -222,9 +239,6 @@ class Maze:
                 mid += " "
             end += "+"
             print(f"{mid}\n{end}")
-
-    def reset_path(self) -> None:
-        for row in 
 
     class Cell:
         def __init__(
@@ -242,7 +256,7 @@ class Maze:
             self._path = 0
 
         def get_north(self) -> bool:
-                return (self._north)
+            return (self._north)
 
         def get_east(self) -> bool:
             return (self._east)
@@ -255,26 +269,26 @@ class Maze:
 
         def get_wall(self, direction: str) -> bool:
             if (direction == "N"):
-                return(self._north)
+                return (self._north)
             elif (direction == "S"):
-                return(self._south)
+                return (self._south)
             elif (direction == "E"):
-                return(self._east)
+                return (self._east)
             elif (direction == "W"):
-                return(self._west)
+                return (self._west)
             return (True)
 
         def get_x(self) -> int:
-            return(self._coords["X"])
+            return (self._coords["X"])
 
         def get_y(self) -> int:
-            return(self._coords["Y"])
+            return (self._coords["Y"])
 
         def get_walls(self) -> dict[str, bool]:
             return ({
                     "N": self._north, "E": self._east,
                     "S": self._south, "W": self._west
-            })
+                    })
 
         def get_coords(self) -> dict[str, int]:
             return (self._coords)
@@ -314,7 +328,7 @@ class Maze:
 
         def is_end(self) -> bool:
             return (self._end)
-        
+
         def lock(self) -> None:
             self._locked = True
 
@@ -323,7 +337,7 @@ class Maze:
 
         def is_locked(self) -> bool:
             return (self._locked)
-        
+
         def get_path(self) -> int:
             return (self._path)
 
@@ -332,4 +346,3 @@ class Maze:
 
         def confirm_path(self) -> None:
             self._path = -1
-

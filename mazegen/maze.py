@@ -52,7 +52,7 @@ class Maze:
             (N=1, E=2, S=4, W=8), following the direction bit mapping.
         """
         cell = self.maze[r][c]
-        return (cell["N"] * 1) | (cell["E"] * 2) | (cell["S"] * 4) | (cell["W"] * 8)
+	return (cell["N"] * 1) | (cell["E"] * 2) | (cell["S"] * 4) | (cell["W"] * 8)
 
     def maze_to_hex(self) -> str:
         """Encode the entire maze as a hexadecimal grid string.
@@ -75,7 +75,7 @@ class Maze:
             )
         )
 
-    def render_maze(self, stack: list[tuple[int, int]] = [],
+    def render_maze(self, stack: list[tuple[int, int]],
                     R: int = 0, G: int = 150, B: int = 225) -> str:
         WALL = f"\033[38;2;{R};{G};{B}m"
         PURPLE = "\033[35m"
