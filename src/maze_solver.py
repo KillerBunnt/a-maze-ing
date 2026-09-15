@@ -89,7 +89,6 @@ class MazeSolver:
         if (len(connected) == 3):
             connected[0].confirm_path()
             connected.pop(0)
-        print(connected)
         while (step > 0):
             back_set = []
             for path in connected:
@@ -108,3 +107,35 @@ class MazeSolver:
                 path.confirm_path()
             connected = back_set
             step -= 1
+
+    def get_solution(self) -> str:
+        maze = self._maze
+        if (maze.get_cell(0, 0).get_path() == 0):
+            self.solve_maze()
+
+        sol = ""
+        start = maze.get_start()
+        end = maze.get_end()
+        end_cell = maze.get_cell(end["Y"], end["X"])
+        cell = maze.get_cell(start["Y"], start["X"])
+        direction = ""
+
+        while (cell != end_cell):
+            neighbours = maze.get_cell_neighbours(cell.get_y(), cell.get_x())
+            if (direction == "N"):
+                neighbours.pop("S")
+            elif (direction == "S"):
+                neighbours.pop("N")
+            elif (direction == "E"):
+                neighbours.pop("W")
+            elif (direction == "W"):
+                neighbours.pop("E")
+            for neighbour in neighbours:
+                if (not cell.get_wall(neighbour) and neighbours[neighbour].get_path() == -1):
+                    cell = neighbours[neighbour]
+                    sol += neighbour
+                    direction = neighbour
+                    break
+            if (direction == ""):
+                break
+        return (sol)

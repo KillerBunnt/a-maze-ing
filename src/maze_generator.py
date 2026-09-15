@@ -29,19 +29,19 @@ class MazeGenerator:
                 start: tuple[int, int] | None = None,
                 end: tuple[int, int] | None = None
             ) -> None:
-        self.maze = Maze(height, width, start, end)
-        self.perfect = perfect
-        self.seed = seed or str(random.randint(1000000000, 9999999999))
-        self.rng = random.Random(self.seed)
+        self._maze = Maze(height, width, start, end)
+        self._perfect = perfect
+        self._seed = seed or str(random.randint(1000000000, 9999999999))
+        self._rng = random.Random(self._seed)
 
     def get_maze(self) -> "Maze":
-        return (self.maze)
+        return (self._maze)
 
     def _in_bounds(self, row: int, col: int) -> bool:
         """Return True if a cell is inside the maze."""
         return (
-            0 <= row < self.maze.get_height() and
-            0 <= col < self.maze.get_width()
+            0 <= row < self._maze.get_height() and
+            0 <= col < self._maze.get_width()
         )
 
     def _neighbour(
@@ -58,14 +58,14 @@ class MazeGenerator:
 
     def _remove_wall(self, row: int, col: int, direction: str) -> None:
         """Remove a wall between a cell and its neighbour."""
-        self.maze.open_cell_wall(row, col, direction)
+        self._maze.open_cell_wall(row, col, direction)
 
     def _display(
         self, R: int, G: int, B: int, delay: float,
         stack: list[tuple[int, int]] | None = None
     ) -> None:
         """Render one generation frame to the terminal."""
-        self.maze.render_maze()
+        self._maze.render_maze()
 
         os.system("cls" if os.name == "nt" else "clear")
 
@@ -95,11 +95,11 @@ class MazeGenerator:
         self, R: int, G: int, B: int, delay: float, display_generation: bool
     ) -> None:
         """Generate a perfect maze using iterative DFS."""
-        start = self.maze.get_start()
+        start = self._maze.get_start()
         stack: list[tuple[int, int]] = [(start["Y"], start["X"])]
 
         # Cells belonging to the 42 pattern are never visited by DFS.
-        visited: set[tuple[int, int]] = self.maze.get_42()
+        visited: set[tuple[int, int]] = self._maze.get_42()
         visited.add((start["Y"], start["X"]))
 
         while stack:
@@ -113,7 +113,7 @@ class MazeGenerator:
                 stack.pop()
                 continue
 
-            next_cell, direction = self.rng.choice(neighbours)
+            next_cell, direction = self._rng.choice(neighbours)
             self._remove_wall(row, col, direction)
 
             visited.add(next_cell)
@@ -129,17 +129,17 @@ class MazeGenerator:
         The maze generator assumes all playable cells form one connected
         component, so connected_components is one.
         """
-        grid_42 = self.maze.get_42()
+        grid_42 = self._maze.get_42()
         if (grid_42 is None):
             grid_42 = set()
         playable_vertices = (
-            self.maze.get_height() * self.maze.get_width() - len(grid_42)
+            self._maze.get_height() * self._maze.get_width() - len(grid_42)
         )
 
         open_walls = sum(
-            not self.maze.get_cell(row, col).get_wall(direction)
-            for row in range(self.maze.get_height())
-            for col in range(self.maze.get_width())
+            not self._maze.get_cell(row, col).get_wall(direction)
+            for row in range(self._maze.get_height())
+            for col in range(self._maze.get_width())
             for direction in DIRECTIONS
         )
 
@@ -151,7 +151,7 @@ class MazeGenerator:
 
     def _is_dead_end(self, row: int, col: int) -> bool:
         """Return True if the cell currently has exactly one opening."""
-        cell = self.maze.cell_to_int(row, col)
+        cell = self._maze.cell_to_int(row, col)
         all_walls = (1 << 4) - 1
 
         return (
@@ -163,8 +163,8 @@ class MazeGenerator:
         """Return all current dead-end cells."""
         return [
             (row, col)
-            for row in range(self.maze.get_height())
-            for col in range(self.maze.get_width())
+            for row in range(self._maze.get_height())
+            for col in range(self._maze.get_width())
             if self._is_dead_end(row, col)
         ]
 
@@ -176,7 +176,7 @@ class MazeGenerator:
         The existing geometry rules are preserved from the original
         implementation.
         """
-        maze = self.maze
+        maze = self._maze
         height = maze.get_height()
         width = maze.get_width()
 
@@ -291,13 +291,13 @@ class MazeGenerator:
         if not self._in_bounds(neighbour_row, neighbour_col):
             return False
 
-        if not self.maze.get_cell(row, col).get_wall(direction):
+        if not self._maze.get_cell(row, col).get_wall(direction):
             return False
 
         if (
-            self.maze.get_cell(row, col).is_locked()
+            self._maze.get_cell(row, col).is_locked()
             or
-            self.maze.get_cell(neighbour_row, neighbour_col).is_locked()
+            self._maze.get_cell(neighbour_row, neighbour_col).is_locked()
         ):
             return False
 
@@ -326,7 +326,7 @@ class MazeGenerator:
         if not directions:
             return False
 
-        direction = self.rng.choice(directions)
+        direction = self._rng.choice(directions)
         self._remove_wall(row, col, direction)
 
         return True
@@ -335,8 +335,8 @@ class MazeGenerator:
         self, R: int, G: int, B: int, delay: float, display_generation: bool
     ) -> None:
         """Open selected dead ends."""
-        height = self.maze.get_height()
-        width = self.maze.get_width()
+        height = self._maze.get_height()
+        width = self._maze.get_width()
         special_cells = [
             (0, 0),
             (0, width - 1),
@@ -367,8 +367,8 @@ class MazeGenerator:
         delay: float, display_generation: bool
     ) -> None:
         """Remove additional valid walls until two cycles exist."""
-        for row in range(self.maze.get_height()):
-            for col in range(self.maze.get_width()):
+        for row in range(self._maze.get_height()):
+            for col in range(self._maze.get_width()):
                 if self.cycle_count() >= 2:
                     return
 
@@ -380,7 +380,7 @@ class MazeGenerator:
                 if not directions:
                     continue
 
-                direction = self.rng.choice(directions)
+                direction = self._rng.choice(directions)
                 self._remove_wall(row, col, direction)
 
     def make_imperfect(
@@ -410,5 +410,5 @@ class MazeGenerator:
         """
         self._generate_perfect_maze(R, G, B, delay, display_generation)
 
-        if not self.perfect:
+        if not self._perfect:
             self.make_imperfect(R, G, B, delay, display_generation)

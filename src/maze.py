@@ -20,6 +20,22 @@ class Maze:
 
         start = start or (0, 0)
         end = end or (height - 1, width - 1)
+        if (start[0] < 0 or start[1] < 0 or
+                start[0] >= height or start[1] >= width):
+            print(f"Warning, entry {start}", end="")
+            start = (0, 0)
+            print(f" is out of bounds, defaulting to {start}")
+        if (end[0] < 0 or end[1] < 0 or
+                end[0] >= height or end[1] >= width):
+            print(f"Warning, entry {end}", end="")
+            end = (height - 1, width - 1)
+            print(f" is out of bounds, defaulting to {end}")
+        
+        if (start == end):
+            print(f"Warning, both entry and exit on {start}", end="")
+            end = (height - 1, width - 1)
+            print(f", defaulting exit to {end}")
+
         self._height = height
         self._width = width
         self._start = {"Y": start[0], "X": start[1]}
@@ -44,6 +60,7 @@ class Maze:
                         (r + 2, c + 3)}
             for coords in self._42:
                 self._maze[coords[0]][coords[1]].lock()
+        self._renderer = self.Renderer(self._maze)
 
     def get_maze(self) -> list[list["Maze.Cell"]]:
         return (self._maze)
@@ -196,49 +213,8 @@ class Maze:
             )
         )
 
-    def render_maze(self) -> None:
-        line = ""
-        for cell in self._maze[0]:
-            line += "+"
-            if (cell.get_north()):
-                line += "---"
-            else:
-                line += "   "
-        line += "+"
-        print(line)
-
-        for row in self._maze:
-            mid = ""
-            end = ""
-            for cell in row:
-                if (cell.get_west()):
-                    mid += "| "
-                else:
-                    mid += "  "
-
-                if (cell.is_start()):
-                    mid += "S "
-                elif (cell.is_end()):
-                    mid += "E "
-                elif (cell.is_locked()):
-                    mid += "L "
-                elif (cell.get_path() == -1):
-                    mid += "P "
-                # elif (cell.get_path() > 0):
-                #     mid += f"{cell.get_path()} "
-                else:
-                    mid += "  "
-
-                if (cell.get_south()):
-                    end += "+---"
-                else:
-                    end += "+   "
-            if (row[-1].get_east()):
-                mid += "|"
-            else:
-                mid += " "
-            end += "+"
-            print(f"{mid}\n{end}")
+    def render_maze(self, show_path: bool = True) -> str:
+        return (self._renderer.render_simple(show_path))
 
     class Cell:
         def __init__(
@@ -346,3 +322,50 @@ class Maze:
 
         def confirm_path(self) -> None:
             self._path = -1
+
+    class Renderer:
+        def __init__(self, maze: list[list["Maze.Cell"]]) -> None:
+            self._maze = maze
+
+        def render_simple(
+                self, show_path: bool = True) -> str:
+            line = ""
+            for cell in self._maze[0]:
+                line += "+"
+                if (cell.get_north()):
+                    line += "---"
+                else:
+                    line += "   "
+            line += "+\n"
+
+            for row in self._maze:
+                mid = ""
+                end = ""
+                for cell in row:
+                    if (cell.get_west()):
+                        mid += "| "
+                    else:
+                        mid += "  "
+
+                    if (cell.is_start()):
+                        mid += "S "
+                    elif (cell.is_end()):
+                        mid += "E "
+                    elif (cell.is_locked()):
+                        mid += "L "
+                    elif (show_path and cell._path == -1):
+                        mid += "P "
+                    else:
+                        mid += "  "
+
+                    if (cell.get_south()):
+                        end += "+---"
+                    else:
+                        end += "+   "
+                if (row[-1].get_east()):
+                    mid += "|"
+                else:
+                    mid += " "
+                end += "+"
+                line += f"{mid}\n{end}\n"
+            return (line)
