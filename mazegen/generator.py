@@ -28,7 +28,7 @@ class MazeGenerator:
         self.maze = maze
         self.perfect = perfect
         self.seed = seed or str(random.randint(1000000000, 9999999999))
-        self.rng = random.Random(self.seed)
+        senf.rng = random.Random(self.seed)
 
     def _in_bounds(self, row: int, col: int) -> bool:
         """Return True if a cell is inside the maze."""

@@ -1,17 +1,19 @@
 from src import MazeGenerator, MazeSolver
 import os
 
-maze_gen = MazeGenerator(False, 20, 20, 52, (0, 0), (0, 0))
-maze_gen.generate_maze()
+maze_gen = MazeGenerator(False, 20, 20, None, (0, 0), (0, 0))
+maze_gen.generate_maze(True, 0.01)
 maze = maze_gen.get_maze()
 solver = MazeSolver(maze)
 solver.solve_maze()
+maze_gen.display(True, 0, True)
 maze_hex = maze.maze_to_hex()
-print(maze.render_maze())
-print(maze_hex)
+# print(maze.render_maze())
+print("Seed: " + maze_gen.get_seed())
+# print(maze_hex)
 
 solution = solver.get_solution()
-print(solution)
+print("Shortest Path: " + solution)
 
 try:
     file = open("output_maze.txt", "w")

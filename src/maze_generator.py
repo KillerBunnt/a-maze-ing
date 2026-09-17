@@ -37,6 +37,9 @@ class MazeGenerator:
     def get_maze(self) -> "Maze":
         return (self._maze)
 
+    def get_seed(self) -> str:
+        return (self._seed)
+
     def _in_bounds(self, row: int, col: int) -> bool:
         """Return True if a cell is inside the maze."""
         return (
@@ -60,14 +63,20 @@ class MazeGenerator:
         """Remove a wall between a cell and its neighbour."""
         self._maze.open_cell_wall(row, col, direction)
 
-    def _display(
-        self, R: int, G: int, B: int, delay: float,
-        stack: list[tuple[int, int]] | None = None
+    def clear_display(self) -> None:
+        os.system("cls" if os.name == "nt" else "clear")
+
+    def display(
+        self, go_to_start: bool = False, delay: float = 0,
+        show_path: bool = False,
+        R: int = 0, G: int = 150, B: int = 225,
     ) -> None:
         """Render one generation frame to the terminal."""
-        self._maze.render_maze()
+        frame = self._maze.render_maze(show_path, R, G, B)
 
-        os.system("cls" if os.name == "nt" else "clear")
+        if (go_to_start):
+            print(f"\033[{self._maze.get_height() * 2 + 1}A", end="")
+        print(frame, end="")
 
         if delay > 0:
             time.sleep(delay)
@@ -92,7 +101,7 @@ class MazeGenerator:
         return neighbours
 
     def _generate_perfect_maze(
-        self, R: int, G: int, B: int, delay: float, display_generation: bool
+        self, R: int = 0, G: int = 150, B: int = 225, delay: float = 0.1, display_generation: bool = False
     ) -> None:
         """Generate a perfect maze using iterative DFS."""
         start = self._maze.get_start()
@@ -102,12 +111,16 @@ class MazeGenerator:
         visited: set[tuple[int, int]] = self._maze.get_42()
         visited.add((start["Y"], start["X"]))
 
+        if (display_generation):
+            self.clear_display()
+
         while stack:
-            if display_generation:
-                self._display(R, G, B, delay, stack)
 
             row, col = stack[-1]
             neighbours = self._unvisited_neighbours(row, col, visited)
+
+            if display_generation and neighbours:
+                self.display(True, delay, False, R, G, B)
 
             if not neighbours:
                 stack.pop()
@@ -152,7 +165,7 @@ class MazeGenerator:
     def _is_dead_end(self, row: int, col: int) -> bool:
         """Return True if the cell currently has exactly one opening."""
         cell = self._maze.cell_to_int(row, col)
-        all_walls = (1 << 4) - 1
+        all_walls = 0b1111
 
         return (
             cell != all_walls
@@ -321,6 +334,7 @@ class MazeGenerator:
 
     def _open_dead_end(self, row: int, col: int) -> bool:
         """Open one valid wall from a dead-end cell."""
+
         directions = self._valid_directions(row, col)
 
         if not directions:
@@ -355,7 +369,7 @@ class MazeGenerator:
 
         for row, col in cells:
             if display_generation:
-                self._display(R, G, B, delay)
+                self.display(True, delay, False, R, G, B)
 
             if not self._is_dead_end(row, col):
                 continue
@@ -373,7 +387,7 @@ class MazeGenerator:
                     return
 
                 if display_generation:
-                    self._display(R, G, B, delay)
+                    self.display(True, delay, False, R, G, B)
 
                 directions = self._valid_directions(row, col)
 
@@ -397,8 +411,8 @@ class MazeGenerator:
         self._add_loops(R, G, B, delay, display_generation)
 
     def generate_maze(
-        self, R: int = 0, G: int = 150, B: int = 225,
-        delay: float = 0.1, display_generation: bool = False
+        self, display_generation: bool = False, delay: float = 0.1,
+        R: int = 0, G: int = 150, B: int = 225
     ) -> None:
         """Generate the maze in place.
 

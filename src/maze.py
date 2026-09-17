@@ -60,7 +60,7 @@ class Maze:
                         (r + 2, c + 3)}
             for coords in self._42:
                 self._maze[coords[0]][coords[1]].lock()
-        self._renderer = self.Renderer(self._maze)
+        self._renderer = self.Renderer(self._maze, height, width)
 
     def get_maze(self) -> list[list["Maze.Cell"]]:
         return (self._maze)
@@ -189,8 +189,7 @@ class Maze:
             Integer where each bit represents a closed wall
             (N=1, E=2, S=4, W=8), following the direction bit mapping.
         """
-        c = self._maze[row][col].get_walls()
-        return (c["N"] * 1) | (c["E"] * 2) | (c["S"] * 4) | (c["W"] * 8)
+        return(self._maze[row][col].walls_to_int())
 
     def maze_to_hex(self) -> str:
         """Encode the entire maze as a hexadecimal grid string.
@@ -213,8 +212,8 @@ class Maze:
             )
         )
 
-    def render_maze(self, show_path: bool = True) -> str:
-        return (self._renderer.render_simple(show_path))
+    def render_maze(self, show_path: bool = False, R: int = 0, G: int = 150, B: int = 225) -> str:
+        return (self._renderer.render_simple(R, G, B, show_path))
 
     class Cell:
         def __init__(
@@ -323,49 +322,85 @@ class Maze:
         def confirm_path(self) -> None:
             self._path = -1
 
+        def walls_to_int(self) -> int:
+            cell = self.get_walls()
+            return ((cell["N"] * 1) | (cell["E"] * 2) | (cell["S"] * 4) | (cell["W"] * 8))
+
     class Renderer:
-        def __init__(self, maze: list[list["Maze.Cell"]]) -> None:
+        def __init__(self, maze: list[list["Maze.Cell"]], height: int, width: int) -> None:
             self._maze = maze
+            self._height = height
+            self._width = width
 
         def render_simple(
-                self, show_path: bool = True) -> str:
+                self, R: int = 0, G: int = 150, B: int = 225,
+                show_path: bool = True) -> str:
+
+            maze_color = f"\033[38;2;{R};{G};{B}m"
+            start_color = f"\033[38;2;{0};{255};{0}m"
+            end_color = f"\033[38;2;{255};{0};{0}m"
+            path_color = "\033[95m"
+            color_reset = "\033[0m"
+            maze = self._maze
             line = ""
             for cell in self._maze[0]:
-                line += "+"
+                if (cell.walls_to_int() == 0b1111):
+                    line += "████"
+                    continue
+                if (cell.get_x() == 0 or cell.get_west()):
+                    line += "█"
+                else:
+                    line += "▀"
                 if (cell.get_north()):
-                    line += "---"
+                    line += "▀▀▀"
                 else:
                     line += "   "
-            line += "+\n"
+            line += "█\n"
 
-            for row in self._maze:
+            for row in maze:
                 mid = ""
                 end = ""
                 for cell in row:
                     if (cell.get_west()):
-                        mid += "| "
+                        mid += "█"
                     else:
-                        mid += "  "
+                        mid += " "
 
                     if (cell.is_start()):
-                        mid += "S "
+                        mid += start_color + " ▀ " + maze_color
                     elif (cell.is_end()):
-                        mid += "E "
+                        mid += end_color + " ▀ " + maze_color
                     elif (cell.is_locked()):
-                        mid += "L "
+                        mid += "███"
                     elif (show_path and cell._path == -1):
-                        mid += "P "
+                        mid += path_color + " ▀ " + maze_color
                     else:
-                        mid += "  "
+                        if (cell.walls_to_int() == 0b1111):
+                            mid += "███"
+                        else:
+                            mid += "   "
 
-                    if (cell.get_south()):
-                        end += "+---"
+                    if (cell.get_y() != self._height - 1 and
+                            (cell.get_x() == 0 or (maze[cell.get_y() + 1][cell.get_x()].get_west()))):
+                        end += "█"
                     else:
-                        end += "+   "
+                        end += "▀"
+                    if (cell.get_y() != self._height - 1 and
+                            (maze[cell.get_y() + 1][cell.get_x()].walls_to_int() == 0b1111) and
+                            not maze[cell.get_y() + 1][cell.get_x()].is_end() and
+                            not maze[cell.get_y() + 1][cell.get_x()].is_start()):
+                        end += "███"
+                    elif (cell.get_south()):
+                        end += "▀▀▀"
+                    else:
+                        end += "   "
                 if (row[-1].get_east()):
-                    mid += "|"
+                    mid += "█"
                 else:
                     mid += " "
-                end += "+"
+                if (cell.get_y() != self._height - 1):
+                    end += "█"
+                else:
+                    end += "▀"
                 line += f"{mid}\n{end}\n"
-            return (line)
+            return (maze_color + line + color_reset)
