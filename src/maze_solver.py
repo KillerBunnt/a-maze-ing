@@ -3,6 +3,7 @@ import time
 
 
 class MazeSolver:
+    """Solves a maze and generates the path from start to end."""
 
     def __init__(self, maze: Maze) -> None:
         self._maze = maze
@@ -15,6 +16,7 @@ class MazeSolver:
                         paths: list[tuple[str, "Maze.Cell"]],
                         prev: list[tuple[str, "Maze.Cell"]]
                         ) -> list["Maze.Cell"]:
+        """Find the cells where the start and end paths connect."""
         for cell in paths:
             neighbours = maze.get_cell_neighbours(
                 cell[1].get_y(),
@@ -53,6 +55,7 @@ class MazeSolver:
 
     def solve_maze(self, animate: bool = False, delay: float = 0.1, show_path: bool = False,
             R: int = 0, G: int = 150, B: int = 225) -> None:
+        """Find the solution by expanding paths from start and end."""
         maze: "Maze" = self._maze
         start: dict[str, int] = maze.get_start()
         end: dict[str, int] = maze.get_end()
@@ -140,6 +143,7 @@ class MazeSolver:
         #     self.display(delay, show_path, R, G, B)
 
     def get_solution(self) -> str:
+        """Return the directions needed to travel from start to end."""
         maze = self._maze
         if (maze.get_cell(0, 0).get_path() == 0):
             self.solve_maze()
