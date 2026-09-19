@@ -1,9 +1,13 @@
 from .maze import Maze
+import time
 
 
 class MazeSolver:
 
     def __init__(self, maze: Maze) -> None:
+        self._maze = maze
+
+    def set_maze(self, maze: Maze) -> None:
         self._maze = maze
 
     def _connected_cells(
@@ -47,7 +51,8 @@ class MazeSolver:
                     return ([cell[1], neighbours[neighbour]])
         return ([])
 
-    def solve_maze(self) -> None:
+    def solve_maze(self, animate: bool = False, delay: float = 0.1, show_path: bool = False,
+            R: int = 0, G: int = 150, B: int = 225) -> None:
         maze: "Maze" = self._maze
         start: dict[str, int] = maze.get_start()
         end: dict[str, int] = maze.get_end()
@@ -64,6 +69,10 @@ class MazeSolver:
 
             for cell in paths:
                 cell[1].set_path(step)
+
+                if (animate and show_path):
+                    self.go_to_maze_start()
+                    self.display(delay, animate, R, G, B)
 
             next_steps: list[tuple[str, "Maze.Cell"]] = []
 
@@ -89,6 +98,11 @@ class MazeSolver:
         if (len(connected) == 3):
             connected[0].confirm_path()
             connected.pop(0)
+            
+            if (animate and show_path):
+                self.go_to_maze_start()
+                self.display(delay, animate, R, G, B)
+
         while (step > 0):
             back_set = []
             for path in connected:
@@ -105,8 +119,25 @@ class MazeSolver:
                         back_set.append(neighbours[neighbour])
                         break
                 path.confirm_path()
+
+                if (animate and show_path):
+                    self.go_to_maze_start()
+                    self.display(delay, animate, R, G, B)
             connected = back_set
             step -= 1
+
+        for row in maze.get_maze():
+            for cell in row:
+                if (cell.get_path() != 0 and cell.get_path() != -1):
+                    cell.set_path(0)
+
+                    if (animate and show_path):
+                        self.go_to_maze_start()
+                        self.display(delay, animate, R, G, B)
+        
+        # if show_path:
+        #     self.go_to_maze_start()
+        #     self.display(delay, show_path, R, G, B)
 
     def get_solution(self) -> str:
         maze = self._maze
@@ -139,3 +170,21 @@ class MazeSolver:
             if (direction == ""):
                 break
         return (sol)
+
+    def clear_display(self) -> None:
+        os.system("cls" if os.name == "nt" else "clear")
+
+    def display(
+        self, delay: float = 0,
+        show_path: bool = False,
+        R: int = 0, G: int = 150, B: int = 225,
+    ) -> None:
+        """Render one generation frame to the terminal."""
+        frame = self._maze.render_maze(show_path, R, G, B)
+        print(frame, end="")
+
+        if delay > 0:
+            time.sleep(delay)
+
+    def go_to_maze_start(self) -> None:
+        print(f"\033[{self._maze.get_height() * 2 + 1}A", end="")

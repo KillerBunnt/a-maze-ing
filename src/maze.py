@@ -17,29 +17,46 @@ class Maze:
             start: (row, col) coordinates of the entry cell.
             end: (row, col) coordinates of the exit cell.
         """
+        self._errors = []
+
+        if (height <= 0 or width <= 0 or (height <= 1 and width <= 1)):
+            error = f"Warning, invalid maze size"
+            height = 5
+            width = 5
+            error += f", defaulting width to 5"
+            error += f" and height to 5"
+            self._errors.append(error)
+
 
         start = start or (0, 0)
         end = end or (height - 1, width - 1)
         if (start[0] < 0 or start[1] < 0 or
                 start[0] >= height or start[1] >= width):
-            print(f"Warning, entry {start}", end="")
+            error = f"Warning, entry {start}"
             start = (0, 0)
-            print(f" is out of bounds, defaulting to {start}")
+            end = (height - 1, width - 1)
+            error += f" is out of bounds, defaulting start to {start}"
+            error += f" and end to {end}"
+            self._errors.append(error)
         if (end[0] < 0 or end[1] < 0 or
                 end[0] >= height or end[1] >= width):
-            print(f"Warning, entry {end}", end="")
+            error = f"Warning, entry {end}"
+            start = (0, 0)
             end = (height - 1, width - 1)
-            print(f" is out of bounds, defaulting to {end}")
+            error += f" is out of bounds, defaulting start to {start}"
+            error += f" and end to {end}"
+            self._errors.append(error)
         
         if (start == end):
-            print(f"Warning, both entry and exit on {start}", end="")
+            error = f"Warning, both entry and exit on {start}"
+            start = (0, 0)
             end = (height - 1, width - 1)
-            print(f", defaulting exit to {end}")
+            error += f", defaulting start to {start}"
+            error += f" and end to {end}"
+            self._errors.append(error)
 
         self._height = height
         self._width = width
-        self._start = {"Y": start[0], "X": start[1]}
-        self._end = {"Y": end[0], "X": end[1]}
         self._maze = [
             [
                 Maze.Cell(row, col)
@@ -47,8 +64,6 @@ class Maze:
             ]
             for row in range(height)
         ]
-        self._maze[self._start["Y"]][self._start["X"]].set_start()
-        self._maze[self._end["Y"]][self._end["X"]].set_end()
         self._42 = set()
         if self._height >= 7 and self._width >= 9:
             (r, c) = (self._height//2, self._width//2)
@@ -60,6 +75,25 @@ class Maze:
                         (r + 2, c + 3)}
             for coords in self._42:
                 self._maze[coords[0]][coords[1]].lock()
+        if (start in self._42):
+            error = f"Warning, entry {start}"
+            start = (0, 0)
+            end = (height - 1, width - 1)
+            error += f" is inside 42, defaulting start to {start}"
+            error += f" and end to {end}"
+            self._errors.append(error)
+        if (end in self._42):
+            error = f"Warning, exit {end}"
+            start = (0, 0)
+            end = (height - 1, width - 1)
+            error += f" is inside 42, defaulting start to {start}"
+            error += f" and end to {end}"
+            self._errors.append(error)
+        self._start = {"Y": start[0], "X": start[1]}
+        self._end = {"Y": end[0], "X": end[1]}
+        self._maze[self._start["Y"]][self._start["X"]].set_start()
+        self._maze[self._end["Y"]][self._end["X"]].set_end()
+
         self._renderer = self.Renderer(self._maze, height, width)
 
     def get_maze(self) -> list[list["Maze.Cell"]]:
@@ -215,6 +249,47 @@ class Maze:
     def render_maze(self, show_path: bool = False, R: int = 0, G: int = 150, B: int = 225) -> str:
         return (self._renderer.render_simple(R, G, B, show_path))
 
+    def reset_cells(self) -> None:
+        for row in self._maze:
+            for cell in row:
+                cell.close_north()
+                cell.close_east()
+                cell.close_south()
+                cell.close_west()
+                cell.set_path(0)
+        self.reset_42()
+    
+    def reset_42(self) -> None:
+        self._42 = set()
+        if self._height >= 7 and self._width >= 9:
+            (r, c) = (self._height//2, self._width//2)
+            self._42 = {(r - 2, c - 3), (r - 1, c - 3), (r, c - 3), (r, c - 2),
+                        (r, c - 1), (r + 1, c - 1), (r + 2, c - 1),
+                        (r - 2, c + 1), (r - 2, c + 2), (r - 2, c + 3),
+                        (r - 1, c + 3), (r, c + 3), (r, c + 2), (r, c + 1),
+                        (r + 1, c + 1), (r + 2, c + 1), (r + 2, c + 2),
+                        (r + 2, c + 3)}
+            for coords in self._42:
+                self._maze[coords[0]][coords[1]].lock()
+
+    def redefine(self) -> None:
+        self._maze = [
+            [
+                Maze.Cell(row, col)
+                for col in range(self._width)
+            ]
+            for row in range(self._height)
+        ]
+        self._maze[self._start["Y"]][self._start["X"]].set_start()
+        self._maze[self._end["Y"]][self._end["X"]].set_end()
+        self._renderer.set_maze(self._maze)
+        self._renderer.set_height(self._height)
+        self._renderer.set_width(self._width)
+        self.reset_42()
+
+    def get_errors(self) -> list[str]:
+        return (self._errors)
+
     class Cell:
         def __init__(
                     self, row: int, col: int,
@@ -332,6 +407,15 @@ class Maze:
             self._height = height
             self._width = width
 
+        def set_maze(maze: list[list["Maze.Cell"]]) -> None:
+            self._maze = maze
+
+        def set_height(height: int) -> None:
+            self._height = height
+
+        def set_width(width: int) -> None:
+            self._width = width
+
         def render_simple(
                 self, R: int = 0, G: int = 150, B: int = 225,
                 show_path: bool = True) -> str:
@@ -339,6 +423,7 @@ class Maze:
             maze_color = f"\033[38;2;{R};{G};{B}m"
             start_color = f"\033[38;2;{0};{255};{0}m"
             end_color = f"\033[38;2;{255};{0};{0}m"
+            unsure_color = f"\033[38;2;{255};{140};{0}m"
             path_color = "\033[95m"
             color_reset = "\033[0m"
             maze = self._maze
@@ -372,8 +457,10 @@ class Maze:
                         mid += end_color + " ▀ " + maze_color
                     elif (cell.is_locked()):
                         mid += "███"
-                    elif (show_path and cell._path == -1):
+                    elif (show_path and cell.get_path() == -1):
                         mid += path_color + " ▀ " + maze_color
+                    elif (show_path and cell.get_path() != 0):
+                        mid += unsure_color + " ▀ " + maze_color
                     else:
                         if (cell.walls_to_int() == 0b1111):
                             mid += "███"
