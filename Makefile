@@ -1,4 +1,5 @@
 PYTHON = python3
+VENV = .venv
 
 install:
 	@echo "Installing dependencies..."
