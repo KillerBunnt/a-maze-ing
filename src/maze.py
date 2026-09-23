@@ -20,13 +20,12 @@ class Maze:
         self._errors = []
 
         if (height <= 0 or width <= 0 or (height <= 1 and width <= 1)):
-            error = f"Warning, invalid maze size"
             height = 5
             width = 5
-            error += f", defaulting width to 5"
-            error += f" and height to 5"
+            error = "Warning, invalid maze size"
+            error += ", defaulting width to 5"
+            error += " and height to 5"
             self._errors.append(error)
-
 
         start = start or (0, 0)
         end = end or (height - 1, width - 1)
@@ -46,7 +45,7 @@ class Maze:
             error += f" is out of bounds, defaulting start to {start}"
             error += f" and end to {end}"
             self._errors.append(error)
-        
+
         if (start == end):
             error = f"Warning, both entry and exit on {start}"
             start = (0, 0)
@@ -75,6 +74,11 @@ class Maze:
                         (r + 2, c + 3)}
             for coords in self._42:
                 self._maze[coords[0]][coords[1]].lock()
+        else:
+            error = "Warning, maze not big enough "
+            error += "to fit 42 symbol, needs to be at least "
+            error += "7 cells high and 9 cells wide"
+            self._errors.append(error)
         if (start in self._42):
             error = f"Warning, entry {start}"
             start = (0, 0)
@@ -223,7 +227,7 @@ class Maze:
             Integer where each bit represents a closed wall
             (N=1, E=2, S=4, W=8), following the direction bit mapping.
         """
-        return(self._maze[row][col].walls_to_int())
+        return (self._maze[row][col].walls_to_int())
 
     def maze_to_hex(self) -> str:
         """Encode the entire maze as a hexadecimal grid string.
@@ -246,7 +250,9 @@ class Maze:
             )
         )
 
-    def render_maze(self, show_path: bool = False, R: int = 0, G: int = 150, B: int = 225) -> str:
+    def render_maze(
+            self, show_path: bool = False,
+            R: int = 0, G: int = 150, B: int = 225) -> str:
         return (self._renderer.render_simple(R, G, B, show_path))
 
     def reset_cells(self) -> None:
@@ -258,7 +264,7 @@ class Maze:
                 cell.close_west()
                 cell.set_path(0)
         self.reset_42()
-    
+
     def reset_42(self) -> None:
         self._42 = set()
         if self._height >= 7 and self._width >= 9:
@@ -271,21 +277,6 @@ class Maze:
                         (r + 2, c + 3)}
             for coords in self._42:
                 self._maze[coords[0]][coords[1]].lock()
-
-    def redefine(self) -> None:
-        self._maze = [
-            [
-                Maze.Cell(row, col)
-                for col in range(self._width)
-            ]
-            for row in range(self._height)
-        ]
-        self._maze[self._start["Y"]][self._start["X"]].set_start()
-        self._maze[self._end["Y"]][self._end["X"]].set_end()
-        self._renderer.set_maze(self._maze)
-        self._renderer.set_height(self._height)
-        self._renderer.set_width(self._width)
-        self.reset_42()
 
     def get_errors(self) -> list[str]:
         return (self._errors)
@@ -399,21 +390,28 @@ class Maze:
 
         def walls_to_int(self) -> int:
             cell = self.get_walls()
-            return ((cell["N"] * 1) | (cell["E"] * 2) | (cell["S"] * 4) | (cell["W"] * 8))
+            num = 0
+            num = num | (cell["N"] * 1)
+            num = num | (cell["E"] * 2)
+            num = num | (cell["S"] * 4)
+            num = num | (cell["W"] * 8)
+            return (num)
 
     class Renderer:
-        def __init__(self, maze: list[list["Maze.Cell"]], height: int, width: int) -> None:
+        def __init__(
+                self, maze: list[list["Maze.Cell"]],
+                height: int, width: int) -> None:
             self._maze = maze
             self._height = height
             self._width = width
 
-        def set_maze(maze: list[list["Maze.Cell"]]) -> None:
+        def set_maze(self, maze: list[list["Maze.Cell"]]) -> None:
             self._maze = maze
 
-        def set_height(height: int) -> None:
+        def set_height(self, height: int) -> None:
             self._height = height
 
-        def set_width(width: int) -> None:
+        def set_width(self, width: int) -> None:
             self._width = width
 
         def render_simple(
@@ -446,6 +444,8 @@ class Maze:
                 mid = ""
                 end = ""
                 for cell in row:
+                    x = cell.get_x()
+                    y = cell.get_y()
                     if (cell.get_west()):
                         mid += "█"
                     else:
@@ -467,15 +467,16 @@ class Maze:
                         else:
                             mid += "   "
 
-                    if (cell.get_y() != self._height - 1 and
-                            (cell.get_x() == 0 or (maze[cell.get_y() + 1][cell.get_x()].get_west()))):
+                    if (y != self._height - 1 and
+                            (maze[y + 1][x].get_west() or
+                                (x == 0))):
                         end += "█"
                     else:
                         end += "▀"
-                    if (cell.get_y() != self._height - 1 and
-                            (maze[cell.get_y() + 1][cell.get_x()].walls_to_int() == 0b1111) and
-                            not maze[cell.get_y() + 1][cell.get_x()].is_end() and
-                            not maze[cell.get_y() + 1][cell.get_x()].is_start()):
+                    if (y != self._height - 1 and
+                            (maze[y + 1][x].walls_to_int() == 0b1111) and
+                            not maze[y + 1][x].is_end() and
+                            not maze[y + 1][x].is_start()):
                         end += "███"
                     elif (cell.get_south()):
                         end += "▀▀▀"
